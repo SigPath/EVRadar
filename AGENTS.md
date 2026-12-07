@@ -110,7 +110,7 @@ EVRadar/
 │   ├── workflows/daily.yml   # ręczny skan na GitHub Actions (tylko artefakt, bez publikacji)
 │   ├── copilot-instructions.md  # zwięzłe konwencje dla Copilota
 │   ├── agents/*.agent.md     # role pomocnicze (qa-runner, report-designer, scraper-builder)
-│   └── prompts/add-source.prompt.md  # prompt `/add-source` do dodawania nowego źródła
+│   └── skills/add-source/SKILL.md  # skill `/add-source` do dodawania nowego źródła
 ├── .tools/                   # lokalne uv + Python (macOS, .gitignore)
 └── .venv/                    # środowisko projektu (.gitignore)
 ```

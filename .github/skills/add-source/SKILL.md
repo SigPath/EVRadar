@@ -1,9 +1,12 @@
 ---
-description: Dodaj nowe źródło ofert (adapter + fixture + test) na podstawie URL.
-agent: scraper-builder
+name: add-source
+description: Dodaj nowe źródło ofert EV Radar (adapter + fixture + test) na podstawie URL serwisu.
 argument-hint: URL serwisu, np. https://example.pl
+disable-model-invocation: true
 ---
-Dodaj nowe źródło dla URL: ${input:url:Adres serwisu}
+Dodaj nowe źródło dla URL podanego jako argument wywołania. Jeśli URL nie został podany, zapytaj o adres serwisu.
+
+Pracę adaptera deleguj do agenta `scraper-builder` (specjalista od adapterów źródeł EV Radar), jeśli jest dostępny.
 
 Wykonaj wg wzorca referencyjnego `src/evradar/scrapers/vwfs.py` i `tests/test_vwfs.py`:
 

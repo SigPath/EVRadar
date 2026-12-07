@@ -276,7 +276,7 @@ generowany w całości), ale raport będzie odzwierciedlał stan tej bazy, z kt�
 5. Napisz `tests/test_mojserwis.py` (offline, ≥ 3 oferty). Wzór: [`vwfs.py`](src/evradar/scrapers/vwfs.py) i [`test_vwfs.py`](tests/test_vwfs.py).
 6. Sprawdź na żywo: `uv run evradar run --source mojserwis --dry-run --no-open`.
 
-W VS Code z Copilotem możesz użyć promptu `/add-source` ([`.github/prompts/add-source.prompt.md`](.github/prompts/add-source.prompt.md)).
+W VS Code z Copilotem możesz użyć skilla `/add-source` ([`.github/skills/add-source/SKILL.md`](.github/skills/add-source/SKILL.md)).
 
 ## Gdy strona zmieni wygląd
 
