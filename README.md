@@ -218,6 +218,8 @@ Ustawienie jednorazowe: *Settings → Pages → Source: Deploy from a branch →
 ./install_schedule.sh 12:00 18:00 # dwa skany dziennie
 ./install_schedule.sh --status    # stan zadania + ostatnie wpisy z logu
 ./install_schedule.sh --remove    # usunięcie zadania
+launchctl kickstart -p gui/$(id -u)/com.evradar.daily  # uruchom zadanie teraz
+tail -f out/publish.log           # podgląd przebiegu na żywo
 ```
 
 Format to **`GODZINA:MINUTA`**, po jednym argumencie na porę dnia — jest jednoznaczny.

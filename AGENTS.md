@@ -1,7 +1,8 @@
 # AGENTS.md — EVRadar
 
 > Dokument dla agentów AI i nowych osób w projekcie. Stan na **7.12.2026** (po aktualizacji zależności,
-> migracji na `selectolax` lexbor i usunięciu Playwrighta); źródła: 13 (ostatnie dodane 20.10.2026:
+> migracji na `selectolax` lexbor, usunięciu Playwrighta, przeniesieniu repo do `~/Projects/EVRadar`
+> i odblokowaniu launchd — codzienny skan o 14:00); źródła: 13 (ostatnie dodane 20.10.2026:
 > Arval, EFL, Car Arena, Dawro).
 > Wszystkie liczby i ścieżki w tym pliku zostały zweryfikowane w kodzie i bazie, nie przepisane z README
 > (README w kilku miejscach jest nieaktualny — patrz sekcja 8).
@@ -16,9 +17,9 @@ wynik z poprzednim skanem i generuje **jeden samodzielny plik HTML** z raportem.
 szukającej EV w budżecie ~80–145 tys. zł, żeby nie przeklikiwać ręcznie trzynastu portali i nie przegapić
 obniżek.
 
-**Status: MVP w codziennym użyciu, nie produkt.** Skan i publikację uruchamia się ręcznie
-(`./publish_report.sh --scan`); zadanie launchd (12:00) jest zainstalowane, ale **blokuje je TCC macOS**
-(patrz sekcja 7). W bazie jest 123 przebiegów i 342 aktywne oferty (stan 6.12.2026), testy: 209. Brak serwera, kont
+**Status: MVP w codziennym użyciu, nie produkt.** Skan i publikacja działają automatycznie: zadanie
+launchd `com.evradar.daily` codziennie o **14:00** (+ `RunAtLoad` po zalogowaniu) uruchamia
+`./publish_report.sh --scan`. W bazie jest 124 przebiegów i 344 aktywne oferty (stan 7.12.2026), testy: 209. Brak serwera, kont
 użytkowników i jakiejkolwiek wielodostępności — baza `data/evradar.db` jest lokalna dla komputera i nie
 podlega synchronizacji.
 
@@ -190,7 +191,7 @@ config/models.yaml ──┴─→ runner.run_scan()
 ### Instalacja (kolejność ma znaczenie)
 
 ```bash
-cd /Users/marcin/Desktop/ZCODE/EVRadar
+cd /Users/marcin/Projects/EVRadar
 
 # 1. zależności + Python (jeśli nie masz uv: curl -LsSf https://astral.sh/uv/install.sh | sh)
 uv sync
@@ -215,11 +216,15 @@ chmod +x run_daily.sh publish_report.sh install_schedule.sh
 ./publish_report.sh                    # publikacja ostatnio wygenerowanego raportu
 
 # harmonogram (macOS)
-./install_schedule.sh                  # domyślnie 12:00
+./install_schedule.sh                  # domyślnie 12:00 (obecnie zainstalowane: 14:00)
 ./install_schedule.sh 7:15 18:00       # dwie pory dnia, format GODZINA:MINUTA
 ./install_schedule.sh --status
 ./install_schedule.sh --remove
+launchctl kickstart -p gui/$(id -u)/com.evradar.daily   # uruchom zadanie teraz
+tail -f out/publish.log                                  # podgląd na żywo
 ```
+
+Zadanie żyje w `~/Library/LaunchAgents/com.evradar.daily.plist` (launchd, nie crontab — crontab jest pusty).
 
 ### Polecenia CLI
 
@@ -254,8 +259,8 @@ przez stronę (nie sekret), ale przy rotacji trzeba go odświeżyć z `pl.sandy-
 - **Wersja publiczna:** <https://ev.burda.eu.org/> (Cloudflare Pages, projekt `evradar`, produkcja = gałąź `gh-pages`,
   wdrożenie automatycznie po pushu; od 7.12.2026). Kopia: <https://sigpath.github.io/EVRadar/> (GitHub Pages).
 - **Log ostatniej publikacji:** `out/publish.log`.
-- Katalog roboczy na tej maszynie: `/Users/marcin/Desktop/ZCODE/EVRadar` (repo było wcześniej
-  w `~/Desktop/Deepseek/EVRadar`; po przenosinach trzeba odtworzyć `.venv` przez `uv sync --reinstall`,
+- Katalog roboczy na tej maszynie: `/Users/marcin/Projects/EVRadar` (od 7.12.2026; wcześniej
+  `~/Desktop/ZCODE/EVRadar` i `~/Desktop/Deepseek/EVRadar` — na Desktopie launchd blokował TCC); po przenosinach trzeba odtworzyć `.venv` przez `uv sync --reinstall`,
   bo shebangi skryptów w `.venv/bin` wskazują absolutną starą ścieżkę, oraz ponownie zainstalować
   launchd przez `./install_schedule.sh`).
 
@@ -290,9 +295,11 @@ przez stronę (nie sekret), ale przy rotacji trzeba go odświeżyć z `pl.sandy-
   wykresy ceny, Vs rynek, deprecjacja, trend cen modeli, czas ekspozycji, kafelki zdrowia źródeł,
   grupowanie po VIN, sekcja „Alternatywnie" (OLX).
 - Historia w SQLite (6 tabel), diffy, backupy z rotacją 14 dni, ocena zdrowia źródeł, powiadomienia Telegram.
-- Automatyzacja: publikacja ręczna `./publish_report.sh --scan` + log `out/publish.log`; zadanie
-  `launchd` (12:00) zainstalowane, ale **zablokowane przez TCC** (bash z launchd nie czyta `~/Desktop`) —
-  do rozstrzygnięcia: Full Disk Access dla `/bin/bash` albo przeniesienie repo poza Desktop.
+- Automatyzacja: zadanie `launchd` `com.evradar.daily` codziennie o **14:00** + `RunAtLoad`
+  → `./publish_report.sh --scan` (skan + publikacja na gh-pages), log `out/publish.log`.
+  **Działa od 7.12.2026** po przeniesieniu repo z `~/Desktop` do `~/Projects/EVRadar` (wcześniej
+  blokował je TCC). Zweryfikowane: pierwsze uruchomienie przez launchd 7.12.2026 19:29 →
+  przebieg #124, 13/13 źródeł OK, `last exit code = 0`, publikacja na ev.burda.eu.org.
 - CI: `ruff` + `mypy` + `pytest` (209 testów) przy każdym pushu.
 - **Nowe źródła z 20.10.2026 (4 adaptery, 22 testy, wszystkie zweryfikowane skanem `--dry-run` na żywo):**
   - **Arval AutoSelect** (`arval`): publiczne API JSON `portalapi-prod.autoselect.cloud/api/Announcements/17`
@@ -336,10 +343,10 @@ przez stronę (nie sekret), ale przy rotacji trzeba go odświeżyć z `pl.sandy-
     i padało na limicie źródła); `assert` zamieniony na jawny wyjątek (także w `otomoto.py`).
   - README odświeżony (lista modeli, przykład progów cen, liczba testów, ścieżki Windows),
     skasowane artefakty `debug/`, `out/_proof.png`, `out/demo/`.
-- Ostatni przebieg: **25** (`2026-10-13 19:13 UTC`), 232 aktywne oferty, 57,8 s.
-- Opublikowany raport: stopka `13.10.2026 21:13`, gh-pages `0588978`.
+- Ostatni przebieg: **124** (`2026-12-07 18:29 UTC`, uruchomiony przez launchd), 344 aktywne oferty
+  (12 nowych, 4 obniżki, 16 zniknięć), 82,3 s.
 
-- **Zmiany z 7.12.2026 (audyt całości, niezacommitowane do czasu decyzji właściciela):**
+- **Zmiany z 7.12.2026 (audyt całości, zacommitowane w `06eebb0`, `15467cc`):**
   - `BaseScraper`: `Retry-After` > 60 s kończy retry od razu (Poleasingowe dwukrotnie czekało 3600 s).
   - `RobotsGuard`: niedostępny `robots.txt` (5xx, błąd sieci) = zakaz zgodnie z RFC 9309.
   - Zależności zaktualizowane (`uv lock --upgrade`); `selectolax` 0.4 → 1.0 wymusił migrację na lexbor
@@ -347,21 +354,22 @@ przez stronę (nie sekret), ale przy rotacji trzeba go odświeżyć z `pl.sandy-
     skanu na żywo bez zmian; usunięty Playwright.
   - CI/daily: `checkout@v7`, `setup-uv@v10.4.2` (brak tagu głównego), `upload-artifact@v7`.
   - `publish_report.sh` rotuje `out/publish.log` (> 512 KB → `.1`).
-  - Wciąż otwarte (decyzje właściciela): zakres modeli i progi cen, wyłączenie Stellantis, launchd/TCC.
+  - Raport publikowany pod <https://ev.burda.eu.org/> (Cloudflare Pages z gałęzi `gh-pages`).
+  - Repo przeniesione do `~/Projects/EVRadar`, launchd przeinstalowany na 14:00 (działa).
+  - Prompt `/add-source` przeniesiony na skill `.github/skills/add-source/SKILL.md` (Copilot CLI nie
+    ładuje `*.prompt.md`).
+  - Wciąż otwarte (decyzje właściciela): zakres modeli i progi cen, wyłączenie Stellantis.
 
 ### 🚧 W trakcie (dokładne miejsce przerwania)
 
-- Zmiany z 7.12.2026 (powyżej) nie są jeszcze zacommitowane — uruchom `git status -sb`.
+- Nic niezacommitowanego (migawka: tag `snapshot-2026-12-07`).
 - Otwarta decyzja produktowa: użytkownik **świadomie nie dodał** nowych modeli do `models.yaml`
   (Mercedes EQA/EQB, EQE/EQS, Fiat 500e, Korando e-Motion, Subaru Solterra, Tesla Model X, Toyota Mirai),
   mimo że dane z Poleasingowe.pl są już pobierane. Bez tej decyzji raport pokazuje z tego źródła 1 ofertę.
 
 ### 📋 Do zrobienia (w kolejności)
 
-1. **Odblokować automatyzację (decyzja właściciela):** nadać `/bin/bash` Full Disk Access w
-   Ustawieniach systemowych (Prywatność i ochrona) albo przenieść repo poza `~/Desktop`
-   (np. `~/Projects/EVRadar` — wtedy wystarczy `uv sync --frozen --reinstall` +
-   `./install_schedule.sh` w nowej lokalizacji). Do tego czasu skan uruchamiać ręcznie.
+1. ~~Odblokować automatyzację launchd~~ — zrobione 7.12.2026 (repo w `~/Projects/EVRadar`, 14:00).
 2. **Decyzja o zakresie modeli** — patrz sekcja 9, pkt 1 (dane z audytu lejka są w sekcji 8).
 3. Rozważyć wyłączenie Stellantis (`enabled: false`) — przy obecnej liście modeli źródło nie może
    wnosić ofert (0 śledzonych marek w inwentarzu).
@@ -436,8 +444,8 @@ przez stronę (nie sekret), ale przy rotacji trzeba go odświeżyć z `pl.sandy-
 
 Priorytety od najwyższego:
 
-1. **Odblokować automatyzację launchd (decyzja właściciela):** Full Disk Access dla `/bin/bash`
-   albo przeniesienie repo poza `~/Desktop` (sekcja 7). Do tego czasu skanować ręcznie.
+1. **Pilnować codziennego skanu** — `./install_schedule.sh --status` i stopka raportu (baner > 36 h
+   oznacza, że zadanie launchd nie odpaliło).
 2. **Decyzja o zakresie modeli** (`models.yaml`) — jedyna realna dźwignia na liczbę ofert w raporcie;
    dane z audytu lejka (sekcja 8) mówią, co konkretnie zyska każda opcja: Audi Q4 e-tron ×16 (VWFS),
    EQA/EQB (+2 z Poleasingowe), ewentualnie ID.7/Inster/ID.3 Neo z FindCar (dziesiątki ofert,
