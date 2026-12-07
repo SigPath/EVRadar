@@ -1,10 +1,10 @@
 # EV Radar — instrukcje dla Copilota
 
-Agregator ofert leasingowych/poleasingowych aut elektrycznych (9 polskich serwisów) z samodzielnym raportem HTML.
+Agregator ofert leasingowych/poleasingowych aut elektrycznych (13 polskich serwisów) z samodzielnym raportem HTML.
 
 ## Stack
 - Python 3.12, `uv` (fallback: venv + pip), layout `src/`
-- `playwright` (chromium) dla stron dynamicznych, `httpx` + `selectolax` dla statycznych/API
+- `httpx` + `selectolax` (backend lexbor) dla stron statycznych i API JSON
 - `pydantic` v2, `sqlite3` (bez ORM), `jinja2`, `structlog` + `rich`, `typer`
 - `pytest` + `pytest-asyncio`, `ruff`, `mypy --strict`
 
@@ -24,7 +24,7 @@ Selektorów nie wymyślamy — najpierw pobierz realną stronę/API, zapisz fixt
 Preferuj publiczne API JSON nad HTML. Udokumentuj w docstringu modułu źródło danych i parametry filtrów URL.
 
 ## Polecenia
-- Instalacja: `uv sync` (potem `uv run playwright install chromium`)
+- Instalacja: `uv sync`
 - Testy: `uv run pytest`
 - Lint: `uv run ruff check . && uv run mypy`
 - Uruchomienie: `uv run evradar run`

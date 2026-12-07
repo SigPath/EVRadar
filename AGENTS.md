@@ -1,7 +1,8 @@
 # AGENTS.md — EVRadar
 
-> Dokument dla agentów AI i nowych osób w projekcie. Stan na **20.10.2026, po dodaniu 4 źródeł
-> (Arval, EFL, Car Arena, Dawro)**.
+> Dokument dla agentów AI i nowych osób w projekcie. Stan na **7.12.2026** (po aktualizacji zależności,
+> migracji na `selectolax` lexbor i usunięciu Playwrighta); źródła: 13 (ostatnie dodane 20.10.2026:
+> Arval, EFL, Car Arena, Dawro).
 > Wszystkie liczby i ścieżki w tym pliku zostały zweryfikowane w kodzie i bazie, nie przepisane z README
 > (README w kilku miejscach jest nieaktualny — patrz sekcja 8).
 
@@ -17,7 +18,7 @@ obniżek.
 
 **Status: MVP w codziennym użyciu, nie produkt.** Skan i publikację uruchamia się ręcznie
 (`./publish_report.sh --scan`); zadanie launchd (12:00) jest zainstalowane, ale **blokuje je TCC macOS**
-(patrz sekcja 7). W bazie jest 25 przebiegów i 232 aktywne oferty, testy: 205. Brak serwera, kont
+(patrz sekcja 7). W bazie jest 123 przebiegów i 342 aktywne oferty (stan 6.12.2026), testy: 209. Brak serwera, kont
 użytkowników i jakiejkolwiek wielodostępności — baza `data/evradar.db` jest lokalna dla komputera i nie
 podlega synchronizacji.
 
@@ -27,18 +28,20 @@ podlega synchronizacji.
 |---|---|---|
 | Python | 3.12.15 (`requires-python = ">=3.12"`) | `StrEnum` i `datetime.UTC`; 3.12 jest w `uv` bez instalowania ręcznego |
 | uv | 0.13.0 | Jeden menedżer: pobiera Pythona, tworzy `.venv`, lockuje zależności (`uv.lock`, CI używa `--frozen`) |
-| httpx | 0.28.1 | Async HTTP z timeoutami i retry — 90% źródeł to SSR/API JSON, przeglądarka niepotrzebna |
-| selectolax | 0.4.13 | Najszybszy parser HTML dla Pythona; używamy CSS-selektorów na wąskich fragmentach |
-| pydantic | 2.13.5 | Modele danych (`RawListing`, `Offer`, konfiguracja) z walidacją i `.model_copy()` w testach |
+| httpx | 0.29.0 | Async HTTP z timeoutami i retry — 90% źródeł to SSR/API JSON, przeglądarka niepotrzebna |
+| selectolax | 1.0.2 | Najszybszy parser HTML dla Pythona; backend **lexbor** (Modest usunięty w 1.0), CSS-selektory na wąskich fragmentach |
+| pydantic | 2.14.4 | Modele danych (`RawListing`, `Offer`, konfiguracja) z walidacją i `.model_copy()` w testach |
 | Jinja2 | 3.1.6 | Szablon raportu (`templates/report.html.j2`) renderowany do jednego pliku bez zależności |
 | structlog | 26.1.0 | Logi strukturalne (klucz=wartość) — trafiają do `out/publish.log` i służą do diagnostyki źródeł |
-| typer + rich | 0.27.2 / 13.x | CLI z podpowiedziami i tabele wyników w terminalu |
-| rapidfuzz | 3.14.6 | Rozmyte dopasowanie nazw modeli (`ID3` = `ID.3`, ale `ID.3` ≠ `ID.4`) |
-| PyYAML + tzdata | 6.x / 2026.4 | Cała konfiguracja w YAML; `Europe/Warsaw` w raporcie |
+| typer + rich | 0.29.3 / 15.x | CLI z podpowiedziami i tabele wyników w terminalu |
+| rapidfuzz | 3.14.7 | Rozmyte dopasowanie nazw modeli (`ID3` = `ID.3`, ale `ID.3` ≠ `ID.4`) |
+| PyYAML + tzdata | 6.x / 2026.6 | Cała konfiguracja w YAML; `Europe/Warsaw` w raporcie |
 | SQLite (`sqlite3`, stdlib) | — | **Bez ORM** — schemat jest mały (6 tabel), a plik bazy łatwo kopiować między maszynami |
-| playwright | 1.63.0 | W zależnościach na wypadek stron wymagających przeglądarki — **obecnie żaden adapter go nie używa** |
-| pytest + pytest-asyncio | 9.1.1 / ≥0.23 | `asyncio_mode = "auto"`, testy offline na fixture'ach |
-| ruff / mypy | 0.16.9 / 2.3.1 | Lint (E,F,I,UP,B,SIM,T20,RUF) i typy w trybie `strict` |
+| pytest + pytest-asyncio | 9.2.0 / 1.5.0 | `asyncio_mode = "auto"`, testy offline na fixture'ach |
+| ruff / mypy | 0.17.6 / 2.4.1 | Lint (E,F,I,UP,B,SIM,T20,RUF) i typy w trybie `strict` |
+
+Playwright został usunięty z zależności 7.12.2026 (żaden adapter nie używał przeglądarki). Gdyby
+kiedyś był potrzebny dla strony dynamicznej — dodaj go z powrotem po uzgodnieniu (`uv add playwright`).
 
 Wersje zależności są zapięte w `uv.lock`; nie zmieniaj ich bez uzgodnienia (patrz sekcja 6).
 
@@ -93,13 +96,13 @@ EVRadar/
 │       ├── dawro.py          # Dawro (Santander Consumer Multirent) — HTML SSR, brak paliwa → napęd z tytułu
 │       ├── ngstate.py        # pomocnik: parsowanie `<script id="ng-state">`
 │       └── nuxt.py           # dekoder formatu `devalue` z `__NUXT_DATA__` (Nuxt 3)
-├── tests/                    # 29 plików testów, 205 testów, wszystkie offline
+├── tests/                    # 29 plików testów, 209 testów, wszystkie offline
 │   ├── fixtures/<źródło>/    # realne, przycięte odpowiedzi serwisów (13 katalogów) — selektorów nie wymyślamy
 │   └── test_*.py             # parser + przypadki brzegowe per źródło, plus testy runnera, diffów, raportu
 ├── data/
 │   ├── evradar.db            # baza stanu (NIE w repo, .gitignore)
 │   └── backups/              # kopie z ostatnich dni (rotacja 14, tworzone po każdym skanie)
-├── out/                      # artefakty: index.html (raport), publish.log, _proof.png, demo/
+├── out/                      # artefakty: index.html (raport), publish.log (rotacja do .1 przy >512 KB)
 ├── docs/report.png           # zrzut raportu do README
 ├── debug/                    # zrzuty HTML przy awarii parsera (tworzone doraźnie, .gitignore)
 ├── .github/
@@ -141,7 +144,7 @@ config/models.yaml ──┴─→ runner.run_scan()
 4. **SQLite bez ORM.** Schemat jest mały i stabilny, a plik bazy łatwo skopiować na inny komputer.
    *Odrzucone: SQLAlchemy* — narzut bez korzyści przy 6 tabelach.
 5. **Publiczne API JSON zamiast HTML, gdzie się da** (mAuto, Automarket, Stellantis/Algolia); HTML tylko
-   jako ostateczność. *Odrzucone: Playwright do każdej strony* — jest w zależnościach, ale nieużywany.
+   jako ostateczność. *Odrzucone: Playwright do każdej strony* — usunięty z zależności 7.12.2026.
 6. **Lista modeli w `config/models.yaml` jest jedynym wyznacznikiem zakresu.** Oferta, która nie pasuje do
    żadnego `targets`, jest **całkowicie odrzucana** (nie ma sekcji „inne modele"). To świadoma decyzja o
    jakości raportu, ale ma skutek uboczny: źródła o szerokiej ofercie (Ayvens, Poleasingowe.pl) wnoszą
@@ -166,7 +169,7 @@ config/models.yaml ──┴─→ runner.run_scan()
     jego własnego GraphQL). Od 13.10.2026 obowiązuje: `ListingUnavailable` + ponowienie strony + **izolacja
     ścieżek** (nieudana ścieżka nie zeruje całego źródła; błąd źródła dopiero, gdy zawiodą wszystkie).
 13. **Respektowanie `robots.txt` jest niepodlegające negocjacji:** reguły `*`/`$` obsługiwane ręcznie,
-    odpowiedź 401/403 = zakaz, bez omijania CAPTCHA i bez logowania. OLX (403 na `robots.txt`) i Allegro
+    odpowiedź 401/403 oraz niedostępny `robots.txt` (5xx, błąd sieci; RFC 9309) = zakaz, bez omijania CAPTCHA i bez logowania. OLX (403 na `robots.txt`) i Allegro
     (403 na kategoriach) są wykluczone — OLX występuje wyłącznie jako linki w sekcji „Alternatywnie".
 14. **Grzeczność sieciowa:** opóźnienie 1–3 s między żądaniami, semafor (2 równoległe na źródło), retry z
     backoffem (3 próby) na 408/429/5xx, timeout 30 s, limit czasu źródła 600 s.
@@ -192,10 +195,7 @@ cd /Users/marcin/Desktop/ZCODE/EVRadar
 # 1. zależności + Python (jeśli nie masz uv: curl -LsSf https://astral.sh/uv/install.sh | sh)
 uv sync
 
-# 2. opcjonalnie: przeglądarka dla Playwrighta (żaden adapter jej obecnie nie używa)
-uv run playwright install chromium
-
-# 3. jeśli skrypty zgubiły prawo wykonywania (np. po klonie repo)
+# 2. jeśli skrypty zgubiły prawo wykonywania (np. po klonie repo)
 chmod +x run_daily.sh publish_report.sh install_schedule.sh
 ```
 
@@ -292,7 +292,7 @@ przez stronę (nie sekret), ale przy rotacji trzeba go odświeżyć z `pl.sandy-
 - Automatyzacja: publikacja ręczna `./publish_report.sh --scan` + log `out/publish.log`; zadanie
   `launchd` (12:00) zainstalowane, ale **zablokowane przez TCC** (bash z launchd nie czyta `~/Desktop`) —
   do rozstrzygnięcia: Full Disk Access dla `/bin/bash` albo przeniesienie repo poza Desktop.
-- CI: `ruff` + `mypy` + `pytest` (205 testów) przy każdym pushu.
+- CI: `ruff` + `mypy` + `pytest` (209 testów) przy każdym pushu.
 - **Nowe źródła z 20.10.2026 (4 adaptery, 22 testy, wszystkie zweryfikowane skanem `--dry-run` na żywo):**
   - **Arval AutoSelect** (`arval`): publiczne API JSON `portalapi-prod.autoselect.cloud/api/Announcements/17`
     z `energies=Electric` (kod ze słownika `Filters/17`; polska nazwa z URL-a frontu nie działa w API).
@@ -330,17 +330,27 @@ przez stronę (nie sekret), ale przy rotacji trzeba go odświeżyć z `pl.sandy-
     zawiodą wszystkie) + porządek ścieżek w `sources.yaml`: usunięte `kia/ev3`, `kia/ev4`,
     `volkswagen/id3`, `skoda/enyaq`, dodany zweryfikowany `hyundai/ioniq-6` (model `257_2893`,
     22 oferty). `tesla/model-y` zweryfikowany jako poprawny (`555_5285`, to samo co `tesla/y`).
-  - `BaseScraper`: retry honoruje nagłówek `Retry-After` (format sekundowy), `assert` zamieniony
-    na jawny wyjątek.
+  - `BaseScraper`: retry honoruje nagłówek `Retry-After` (format sekundowy); wartość > 60 s
+    (`MAX_RETRY_AFTER_S`) = rezygnacja bez czekania (7.12.2026 — wcześniej Poleasingowe czekało 3600 s
+    i padało na limicie źródła); `assert` zamieniony na jawny wyjątek (także w `otomoto.py`).
   - README odświeżony (lista modeli, przykład progów cen, liczba testów, ścieżki Windows),
     skasowane artefakty `debug/`, `out/_proof.png`, `out/demo/`.
 - Ostatni przebieg: **25** (`2026-10-13 19:13 UTC`), 232 aktywne oferty, 57,8 s.
 - Opublikowany raport: stopka `13.10.2026 21:13`, gh-pages `0588978`.
 
+- **Zmiany z 7.12.2026 (audyt całości, niezacommitowane do czasu decyzji właściciela):**
+  - `BaseScraper`: `Retry-After` > 60 s kończy retry od razu (Poleasingowe dwukrotnie czekało 3600 s).
+  - `RobotsGuard`: niedostępny `robots.txt` (5xx, błąd sieci) = zakaz zgodnie z RFC 9309.
+  - Zależności zaktualizowane (`uv lock --upgrade`); `selectolax` 0.4 → 1.0 wymusił migrację na lexbor
+    (`LexborHTMLParser`/`LexborNode` importowane pod starymi nazwami) — liczby surowych ogłoszeń ze
+    skanu na żywo bez zmian; usunięty Playwright.
+  - CI/daily: `checkout@v7`, `setup-uv@v10.4.2` (brak tagu głównego), `upload-artifact@v7`.
+  - `publish_report.sh` rotuje `out/publish.log` (> 512 KB → `.1`).
+  - Wciąż otwarte (decyzje właściciela): zakres modeli i progi cen, wyłączenie Stellantis, launchd/TCC.
+
 ### 🚧 W trakcie (dokładne miejsce przerwania)
 
-- Zmiany wieczorne (Autoplac, `Retry-After`, README, AGENTS.md) są zacommitowane i wypchnięte na
-  `origin/main` — sprawdź w GitHub Actions, czy CI przeszło zielono.
+- Zmiany z 7.12.2026 (powyżej) nie są jeszcze zacommitowane — uruchom `git status -sb`.
 - Otwarta decyzja produktowa: użytkownik **świadomie nie dodał** nowych modeli do `models.yaml`
   (Mercedes EQA/EQB, EQE/EQS, Fiat 500e, Korando e-Motion, Subaru Solterra, Tesla Model X, Toyota Mirai),
   mimo że dane z Poleasingowe.pl są już pobierane. Bez tej decyzji raport pokazuje z tego źródła 1 ofertę.
@@ -354,7 +364,7 @@ przez stronę (nie sekret), ale przy rotacji trzeba go odświeżyć z `pl.sandy-
 2. **Decyzja o zakresie modeli** — patrz sekcja 9, pkt 1 (dane z audytu lejka są w sekcji 8).
 3. Rozważyć wyłączenie Stellantis (`enabled: false`) — przy obecnej liście modeli źródło nie może
    wnosić ofert (0 śledzonych marek w inwentarzu).
-4. Rozważyć usunięcie nieużywanego Playwrighta z zależności (oszczędza ~50 MB i krok instalacji).
+4. ~~Rozważyć usunięcie nieużywanego Playwrighta~~ — zrobione 7.12.2026.
 5. Rozważyć `max_pages` dla Poleasingowe.pl (domyślne 5 stron × 20 = 100 aukcji zapasu).
 
 ## 8. Znane problemy i ograniczenia
@@ -401,8 +411,8 @@ przez stronę (nie sekret), ale przy rotacji trzeba go odświeżyć z `pl.sandy-
 
 **Architektura / dług techniczny:**
 
-- **Playwright (1.63.0) jest w zależnościach, ale nieużywany** — `headless` jest przekazywany do scraperów,
-  lecz żaden adapter nie otwiera przeglądarki.
+- **`headless` jest przekazywany do scraperów**, choć Playwright został usunięty (7.12.2026) i żaden
+  adapter nie otwiera przeglądarki — parametr jest martwy i można go usunąć przy okazji refaktoru.
 - **Baza jest lokalna i niesynchronizowana.** Skan z drugiego komputera startuje z pustą bazą: wszystko
   pokaże się jako „nowe", nic jako „zniknięło". Zalecenie: skanować z jednej maszyny.
 - **Oferty spoza `targets` są bezpowrotnie odrzucane** — nie ma sekcji „inne modele" ani trybu szerokiego.
@@ -434,8 +444,7 @@ Priorytety od najwyższego:
    ani listy modeli bez pytania**. Analogicznie próg 145 tys. zł odcina ~103 dopasowane oferty na skan.
 3. **Wyłączenie Stellantis?** Zero śledzonych marek w inwentarzu (sekcja 8) — `enabled: false`
    oszczędza żądania; decyzja właściciela.
-4. **Drobne porządki:** usunąć Playwrighta z zależności (jeśli nie planujesz adaptera na stronie
-   dynamicznej), dopisać `max_pages` dla Poleasingowe.pl (domyślne 5 stron × 20 = 100 aukcji zapasu),
+4. **Drobne porządki:** dopisać `max_pages` dla Poleasingowe.pl (domyślne 5 stron × 20 = 100 aukcji zapasu),
    rozważyć uzupełnienie `brand` w parserze Poleasingowe (dziś matching po samym tytule).
 
 **Zasada dla agenta przejmującego pracę:** najpierw uruchom `uv run pytest` i `uv run evradar health`,

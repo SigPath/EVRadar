@@ -39,7 +39,7 @@ from urllib.parse import quote
 
 import httpx
 import structlog
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from evradar.models import RawListing, SellerType
 from evradar.parsing import parse_int, parse_kwh, parse_soh
@@ -152,7 +152,8 @@ class OtomotoScraper(BaseScraper):
                         error=str(exc),
                     )
                     await asyncio.sleep((2**attempt) if self.config.delay_max_s > 0 else 0)
-        assert last is not None
+        if last is None:
+            raise RuntimeError("_SSR_RETRIES musi być >= 0")
         raise last
 
     async def _collect(self, base: str, path: str, params: dict[str, str]) -> dict[str, RawListing]:

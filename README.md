@@ -285,8 +285,8 @@ Typowe przyczyny: zmiana nazwy parametru filtra, nowy format JSON, rotacja klucz
 
 ## Zasady scrapowania
 
-- respektujemy `robots.txt` (wraz z regułami z `*` i `$`); odpowiedź 401/403 traktujemy jak zakaz,
-- opóźnienie 1–3 s między żądaniami, maks. 2 równoległe żądania na źródło, retry z backoffem (3 próby), timeout 30 s,
+- respektujemy `robots.txt` (wraz z regułami z `*` i `$`); odpowiedź 401/403 oraz niedostępność pliku (5xx, błąd sieci — RFC 9309) traktujemy jak zakaz,
+- opóźnienie 1–3 s między żądaniami, maks. 2 równoległe żądania na źródło, retry z backoffem (3 próby; `Retry-After` > 60 s = rezygnacja bez czekania), timeout 30 s,
 - bez omijania CAPTCHA i zabezpieczeń antybotowych, bez logowania na konta,
 - awaria jednego źródła nie przerywa skanu.
 
@@ -295,7 +295,7 @@ Projekt służy do osobistego przeglądu publicznie dostępnych ofert. Dane nale
 ## Rozwój
 
 ```bash
-uv run pytest         # testy offline (fixture'y w tests/fixtures/) — 205 testów
+uv run pytest         # testy offline (fixture'y w tests/fixtures/) — 209 testów
 uv run ruff check .   # lint
 uv run mypy           # typy (strict)
 ```
@@ -320,4 +320,4 @@ src/evradar/
 └── notify.py         # powiadomienia Telegram
 ```
 
-Stack: Python 3.12, `httpx` + `selectolax`, `pydantic` v2, `sqlite3`, `jinja2`, `typer` + `rich`, `structlog`, `pytest`, `ruff`, `mypy --strict`. Playwright jest w zależnościach na wypadek stron wymagających przeglądarki (obecnie żaden adapter go nie potrzebuje).
+Stack: Python 3.12, `httpx` + `selectolax` (lexbor), `pydantic` v2, `sqlite3`, `jinja2`, `typer` + `rich`, `structlog`, `pytest`, `ruff`, `mypy --strict`. Żaden adapter nie używa przeglądarki, więc Playwrighta nie ma w zależnościach.

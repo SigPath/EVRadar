@@ -23,7 +23,7 @@ import json
 import re
 from typing import Any
 
-from selectolax.parser import HTMLParser
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
 
 from evradar.models import RawListing
 from evradar.parsing import parse_kwh

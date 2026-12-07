@@ -27,7 +27,8 @@ from __future__ import annotations
 
 import re
 
-from selectolax.parser import HTMLParser, Node
+from selectolax.lexbor import LexborHTMLParser as HTMLParser
+from selectolax.lexbor import LexborNode as Node
 
 from evradar.models import RawListing
 from evradar.parsing import parse_int, parse_price

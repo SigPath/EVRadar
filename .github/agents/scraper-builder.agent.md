@@ -1,6 +1,6 @@
 ---
 name: scraper-builder
-description: Specjalista od Playwright/HTML/JSON — implementuje i naprawia pojedyncze adaptery źródeł EV Radar.
+description: Specjalista od HTML/JSON (httpx + selectolax) — implementuje i naprawia pojedyncze adaptery źródeł EV Radar.
 tools: ['read', 'edit', 'search', 'runCommands', 'runTests', 'fetch']
 handoffs:
   - label: Uruchom QA

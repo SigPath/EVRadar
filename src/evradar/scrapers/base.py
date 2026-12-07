@@ -25,6 +25,9 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 )
 RETRY_STATUS = {408, 429, 500, 502, 503, 504}  # 408: przekroczenie czasu po stronie serwisu
+# Dłuższe `Retry-After` oznacza, że serwis prosi o przerwę większą niż limit czasu źródła —
+# nie czekamy (źródło zostanie oznaczone jako błąd), zamiast blokować run.
+MAX_RETRY_AFTER_S = 60.0
 
 
 def _retry_after(exc: Exception) -> float | None:
@@ -134,6 +137,14 @@ class BaseScraper(ABC):
                 last_exc = exc
                 wait = 2**attempt
                 hint = _retry_after(exc)
+                if hint is not None and hint > MAX_RETRY_AFTER_S:
+                    log.warning(
+                        "retry_after_too_long",
+                        source=self.source_id,
+                        url=url,
+                        retry_after_s=hint,
+                    )
+                    raise
                 if hint is not None:
                     wait = max(wait, hint)
                 log.warning(
@@ -146,7 +157,8 @@ class BaseScraper(ABC):
                 )
                 if attempt + 1 < self.config.retries:
                     await asyncio.sleep(wait if self.config.delay_max_s > 0 else 0)
-        assert last_exc is not None
+        if last_exc is None:
+            raise RuntimeError("config.retries musi być >= 1")
         raise last_exc
 
     async def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any:

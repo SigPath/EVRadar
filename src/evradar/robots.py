@@ -78,22 +78,33 @@ class RobotsGuard:
         self._fetch = fetch or self._fetch_httpx
         self._parsers: dict[str, tuple[RobotFileParser, list[_Rule]] | None] = {}
         self._denied_status: dict[str, int] = {}
+        self._unavailable: dict[str, str] = {}
 
     async def _fetch_httpx(self, url: str) -> tuple[int, str]:
         resp = await self._client.get(url)
         return resp.status_code, resp.text
 
     async def _load(self, origin: str) -> tuple[RobotFileParser, list[_Rule]] | None:
-        """None = brak robots.txt (404 itp.) lub błąd sieci — wtedy brak ograniczeń."""
+        """None = brak robots.txt (404 itp.) — wtedy brak ograniczeń.
+
+        Zgodnie z RFC 9309 robots.txt niedostępny (5xx, błąd sieci) = zakaz do czasu odzyskania.
+        """
         parser = RobotFileParser()
         try:
             status, text = await self._fetch(f"{origin}/robots.txt")
         except Exception as exc:
             log.warning("robots_unreachable", origin=origin, error=str(exc))
-            return None
+            self._unavailable[origin] = type(exc).__name__
+            parser.parse(["User-agent: *", "Disallow: /"])
+            return parser, []
         if status in (401, 403):
             self._denied_status[origin] = status
             parser.parse(["User-agent: *", "Disallow: /"])  # jak RobotFileParser.read()
+            return parser, []
+        if status >= 500:
+            log.warning("robots_unavailable", origin=origin, status=status)
+            self._unavailable[origin] = f"HTTP {status}"
+            parser.parse(["User-agent: *", "Disallow: /"])
             return parser, []
         if status >= 400:
             return None
@@ -115,5 +126,10 @@ class RobotsGuard:
                 raise RobotsDisallowed(
                     f"robots.txt zwrócił HTTP {self._denied_status[origin]} "
                     f"(serwis odmawia dostępu z tego adresu IP) — traktowane jak zakaz: {url}"
+                )
+            if origin in self._unavailable:
+                raise RobotsDisallowed(
+                    f"robots.txt niedostępny ({self._unavailable[origin]}) — "
+                    f"traktowane jak zakaz (RFC 9309): {url}"
                 )
             raise RobotsDisallowed(f"robots.txt zabrania: {url}")

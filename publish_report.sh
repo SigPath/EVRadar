@@ -34,6 +34,10 @@ REPO_DIR="$(pwd)"
 mkdir -p out
 LOG="out/publish.log"
 
+# Log rośnie przy każdym skanie — przy przekroczeniu ~512 KB zostaje poprzedni plik (.1).
+if [ -f "$LOG" ] && [ "$(wc -c <"$LOG")" -gt 524288 ]; then
+    mv -f "$LOG" "$LOG.1"
+fi
 # Log z przebiegu — przydatny, gdy zadanie z launchd/cron kończy się bez publikacji.
 # Celowo `>>` zamiast `tee` z podstawieniem procesu: `exec > >(tee ...)` bywa
 # blokowane w środowiskach o ograniczonym dostępie do deskryptorów (/dev/fd).
