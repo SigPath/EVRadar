@@ -251,7 +251,8 @@ przez stronę (nie sekret), ale przy rotacji trzeba go odświeżyć z `pl.sandy-
 
 - **Lokalnie nie ma serwera HTTP.** Raport to plik: `out/index.html` (otwierany dwuklikiem, `file://`).
   Jeśli naprawdę potrzebujesz serwera: `python3 -m http.server -d out 8000`.
-- **Wersja publiczna:** <https://sigpath.github.io/EVRadar/> (gałąź `gh-pages`).
+- **Wersja publiczna:** <https://ev.burda.eu.org/> (Cloudflare Pages, projekt `evradar`, produkcja = gałąź `gh-pages`,
+  wdrożenie automatycznie po pushu; od 7.12.2026). Kopia: <https://sigpath.github.io/EVRadar/> (GitHub Pages).
 - **Log ostatniej publikacji:** `out/publish.log`.
 - Katalog roboczy na tej maszynie: `/Users/marcin/Desktop/ZCODE/EVRadar` (repo było wcześniej
   w `~/Desktop/Deepseek/EVRadar`; po przenosinach trzeba odtworzyć `.venv` przez `uv sync --reinstall`,

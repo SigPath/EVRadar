@@ -114,4 +114,4 @@ git -C "$TMP" push --quiet origin gh-pages || {
 }
 
 echo "Opublikowano na gałąź gh-pages."
-echo "Raport: https://sigpath.github.io/EVRadar/"
+echo "Raport: https://ev.burda.eu.org/ (Cloudflare Pages odświeża się sam po pushu)"

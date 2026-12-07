@@ -9,7 +9,7 @@
 ![Typing](https://img.shields.io/badge/mypy-strict-success)
 ![Lint](https://img.shields.io/badge/lint-ruff-informational)
 
-[**Raport na żywo →**](https://sigpath.github.io/EVRadar/)
+[**Raport na żywo →**](https://ev.burda.eu.org/) (kopia: [GitHub Pages](https://sigpath.github.io/EVRadar/))
 
 <img src="docs/report.png" alt="Raport EV Radar" width="860">
 
@@ -202,6 +202,11 @@ Oba skrypty robią dokładnie to samo: klonują `gh-pages` do katalogu tymczasow
 zmienił**. Log z przebiegu trafia do `out/publish.log`.
 
 Ustawienie jednorazowe: *Settings → Pages → Source: Deploy from a branch → `gh-pages` / root*.
+
+**Domena ev.burda.eu.org (Cloudflare Pages):** projekt `evradar` jest podłączony do repo
+`SigPath/EVRadar` z gałęzią produkcyjną `gh-pages` (framework: None, bez komendy build), a domena
+`ev.burda.eu.org` ma rekord CNAME `ev → evradar.pages.dev`. Każdy push na `gh-pages` (czyli
+`./publish_report.sh`) odświeża stronę automatycznie; skan nadal działa lokalnie.
 
 **Dlaczego lokalnie, a nie w GitHub Actions?** Część serwisów (np. VWFS) odrzuca adresy IP centrów danych HTTP 403 już na `robots.txt`. Projekt traktuje to jak zakaz i niczego nie obchodzi — dlatego skan ze zwykłego łącza domowego widzi pełny komplet źródeł. Ta sama blokada dotyczy Cloudflare Workers i innych chmur — zmierzone: z adresów Cloudflare `store.vwfs.pl` i `otomoto.pl` zwracają 403, a `poleasingowe.pl` i `automarket.pl` odmawiają połączenia.
 

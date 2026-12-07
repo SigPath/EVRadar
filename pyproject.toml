@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://sigpath.github.io/EVRadar/"
+Homepage = "https://ev.burda.eu.org/"
 Repository = "https://github.com/SigPath/EVRadar"
 
 [project.scripts]
